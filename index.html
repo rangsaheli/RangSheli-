@@ -1,0 +1,284 @@
+<!DOCTYPE html><html lang="hi-Latn"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rang Saheli</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{font-family:system-ui,Arial;margin:0;padding-bottom:75px;background:#fcf6fa;color:#2c1a30}
+input,select,textarea{width:100%;padding:12px;margin:5px 0;font-size:16px;border:1px solid #d8b8cc;border-radius:10px;background:#fff;color:#2c1a30}
+h2,h3,.top{font-family:'Playfair Display',Georgia,serif}
+header{position:sticky;top:0;z-index:5;background:#2c1a30;color:#fff;padding:10px 12px}
+.top{display:flex;align-items:center;gap:10px;font-size:24px}.top button{background:none;border:0;color:#fff;font-size:26px}
+.logo{width:42px;height:42px;border-radius:50%;border:2px solid #e9c9a0;color:#e9c9a0;display:flex;align-items:center;justify-content:center;font-size:17px}
+.hero{padding:40px 22px;background:linear-gradient(150deg,#2c1a30,#7a1a5c);color:#fff}
+.hero h1{font:600 34px/1.25 'Playfair Display',Georgia,serif;margin:0}.hero i{color:#e9c9a0}
+.cat{margin:24px 14px 0;scroll-margin-top:130px}
+.chips{display:flex;gap:14px;overflow-x:auto;padding:12px}
+.chip{border:1px solid #a3208a;background:#fff;color:#a3208a;border-radius:20px;padding:8px 16px;font-size:15px;white-space:nowrap}
+.sel{background:#a3208a!important;color:#fff!important}
+.chips .chip{border:0;background:none;color:#2c1a30;padding:0}
+.chips i{display:flex;align-items:center;justify-content:center;width:58px;height:58px;border-radius:50%;border:3px solid #d6246e;background:#fff;font-style:normal;font-size:24px;margin:0 auto 4px}
+.chips .sel{background:none!important;color:#d6246e!important}.chips .sel i{background:#f8d7e8}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 10px}
+.card{background:#fff;overflow:hidden;font-size:14px;padding-bottom:10px;border:1px solid #f0dce8;border-radius:10px}
+.card img,.sk{width:100%;aspect-ratio:3/4;object-fit:cover;display:block}.card div{padding:4px 10px}.sk{background:#f1e2ec}
+del{color:#888;margin-left:6px}.off{color:#d6246e;font-weight:bold;margin-left:6px}
+.big{width:100%;background:#a3208a;color:#fff;border:1px solid #a3208a;padding:15px;margin:6px 0;border-radius:10px;font-size:17px;font-weight:bold;display:block;text-align:center}
+.line{background:#fff;color:#a3208a}
+#page{display:none;position:fixed;inset:0;background:#fff;overflow:auto;z-index:9;padding:12px 12px 90px}
+.gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:8px -12px 0}.gal img{flex:0 0 100%;width:100%;height:58vh;object-fit:contain;scroll-snap-align:start}
+.num{text-align:center;color:#a3208a;font-weight:bold}
+.sec{border-top:8px solid #f6ecf3;margin:14px -12px 0;padding:0 12px;white-space:pre-line}
+.bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:10px;padding:8px 12px;background:#fff;border-top:1px solid #ddd}
+#zoom{display:none;position:fixed;inset:0;z-index:20;background:#000;overflow:auto}#zoom img{width:100%;display:block;margin:60px 0}#zoom.in img{width:250%}
+#zoom button{position:fixed;top:10px;right:10px;font-size:22px;padding:8px 14px;border:0;border-radius:8px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #ddd;z-index:8}nav button{flex:1;background:none;border:0;padding:14px;font-size:15px;color:#2c1a30}
+.box{border:1px solid #ddd;border-radius:10px;padding:10px;margin:8px 0;white-space:pre-line}.box img{max-width:100%}
+</style></head><body>
+<header><div class="top"><button onclick="menu()" aria-label="Menu">☰</button><div class="logo" onclick="tap()">RS</div>Rang Saheli</div><input id="q" placeholder="🔍 Dress, saree, bag search karo" oninput="find()"></header>
+<div class="hero"><h1>Rang bhare kapde,<br><i>sabse pyare daam.</i></h1><p>Dress, saree, bag, ghadi, jute aur beauty, sab ek hi jagah.</p><button class="big line" onclick="$('cat').scrollIntoView({behavior:'smooth'})">Abhi shopping karein</button></div>
+<h2 class="cat" id="cat">Jo chahiye, wo chunein</h2>
+<div class="chips" id="chips"></div>
+<div class="grid" id="grid"></div>
+<button class="big" id="more" onclick="load()" hidden>Aur dekho ↓</button>
+<div id="page"></div>
+<div id="zoom"><img id="zi" alt="" onclick="$('zoom').classList.toggle('in')"><button onclick="$('zoom').style.display='none'">✕</button></div>
+<nav><button onclick="home()">⌂ Home</button><button onclick="cartPage()">🛒 Cart <b id="cc"></b></button><button onclick="orders()">▣ My Orders</button></nav>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script>
+/* Apps Script ka /exec link (Telegram ke liye). Token yahan MAT likhna */
+var SCRIPT_URL="";
+/* Owner ka login naam. Password yahan MAT likhna */
+var OWNER_EMAIL="owner@rang-saheli.firebaseapp.com";
+var CATS=["All","Dress","Saree","Bag","Ghadi","Jute","Beauty"],ICONS=["🛍️","👗","🥻","👜","⌚","👟","💄"];
+function $(i){return document.getElementById(i)}
+function esc(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){return "&#"+c.charCodeAt(0)+";"})}
+function get(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
+function put(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+var all=get("cache",[]),cart=get("cart",[]),cat="All",cur,sz="Free Size",last=null,over=false,busy=null,qr="",taps=0,order="",db,auth,buying=[],fromCart=false,pending=null,bf=[],reading=false;
+function price(p){return "<b>₹"+(+p.price||0)+"</b>"+(+p.mrp>+p.price?"<del>₹"+(+p.mrp)+"</del><span class='off'>"+Math.round((1-p.price/p.mrp)*100)+"% OFF</span>":"")}
+function chips(){$("chips").innerHTML=CATS.map(function(c,i){return "<button class='chip"+(c==cat?" sel":"")+"' onclick='setCat(\""+c+"\")'><i>"+ICONS[i]+"</i>"+c+"</button>"}).join("")}
+function show(){var q=$("q").value.toLowerCase().trim();
+var a=all.filter(function(p){return (cat=="All"||p.cat==cat)&&(p.name+" "+p.cat).toLowerCase().indexOf(q)>-1});
+$("grid").innerHTML=a.map(function(p){return "<div class='card' onclick='openP(\""+p.id+"\")'><img loading='lazy' src='"+esc(p.img)+"'><div>"+esc(p.name)+"</div><div style='font-size:18px'>"+price(p)+"</div></div>"}).join("")||(busy||!db?Array(7).join("<div class='sk'></div>"):"<p>Kuch nahi mila</p>");
+$("more").hidden=over||!!q||cat!="All"||!last}
+function load(everything){if(!db||over)return Promise.resolve();if(busy)return busy.then(function(){if(everything)return load(true)});
+var q=db.collection("products").orderBy("time","desc");if(last)q=q.startAfter(last);if(!everything)q=q.limit(8);
+busy=q.get().then(function(s){if(!last)all=[];var first=!last;
+s.forEach(function(d){var p=d.data();all.push({id:d.id,name:p.name,price:p.price,mrp:p.mrp,cat:p.cat,img:p.thumb||p.img})});
+if(s.size)last=s.docs[s.size-1];over=everything||s.size<8;if(first)put("cache",all.slice(0,8));busy=null;show()})
+.catch(function(){busy=null;$("more").hidden=false;$("more").textContent="Internet dheema hai, dobara dabao";if(!all.length)$("grid").innerHTML="<p>Load nahi hua</p>"});
+show();return busy}
+function find(){show();load(true)}
+function setCat(c){home();cat=c;chips();show();if(c!="All")load(true)}
+function open_(h){if(!history.state)history.pushState(1,"");$("page").innerHTML="<button class='chip' style='font-size:22px' onclick='home()' aria-label='Home'>←</button>"+h;$("page").style.display="block";$("page").scrollTop=0}
+function hide(){$("page").style.display="none";$("page").innerHTML="";$("zoom").style.display="none"}
+function home(){if(history.state)history.back();hide()}
+onpopstate=hide;
+function menu(){open_(CATS.map(function(c){return "<button class='chip' style='display:block;width:100%;margin:8px 0' onclick='setCat(\""+c+"\")'>"+c+"</button>"}).join(""))}
+function openP(id){var p=all.filter(function(x){return x.id==id})[0];cur=Object.assign({imgs:[p.img]},p);sz="Free Size";draw();
+db.collection("products").doc(id).get().then(function(d){if(d.exists&&cur.id==id&&$("page").querySelector(".gal")){var x=d.data();cur.imgs=x.imgs||[x.img];cur.desc=x.desc;draw()}}).catch(function(){})}
+function draw(){var y=$("page").querySelector(".gal")?$("page").scrollTop:0,n=cur.imgs.length;
+open_("<div class='gal' onscroll='dot(this)'>"+cur.imgs.map(function(x){return "<img src='"+esc(x)+"' onclick='zoom(this.src)'>"}).join("")+"</div><div class='num' id='num'>1 / "+n+"</div><h3>"+esc(cur.name)+"</h3><p style='font-size:26px'>"+price(cur)+"</p>"
++(cur.cat=="Dress"?"<div class='sec'><h3>Size chuno</h3>"+["Free Size","S","M","L","XL","XXL"].map(function(s){return "<button class='chip"+(s==sz?" sel":"")+"' onclick='sz=\""+s+"\";draw()'>"+s+"</button> "}).join("")+"</div>":"")
++(cur.desc?"<div class='sec'><h3>Product ki jaankari</h3>"+esc(cur.desc)+"</div>":"")
++"<div class='bar'><button class='big line' onclick='addCart()'>🛒 Add to Cart</button><button class='big' onclick='buy()'>Buy Now</button></div>");$("page").scrollTop=y}
+function dot(g){$("num").textContent=Math.round(g.scrollLeft/g.clientWidth)+1+" / "+cur.imgs.length}
+function zoom(s){$("zi").src=s;$("zoom").className="";$("zoom").style.display="block"}
+function item(){return {name:cur.name,price:+cur.price,size:cur.cat=="Dress"?sz:""}}
+function count(){$("cc").textContent=cart.length?"("+cart.length+")":"";put("cart",cart)}
+function addCart(){cart.push(item());count();cartPage()}
+function total(){return buying.reduce(function(a,c){return a+ +c.price},0)}
+function line(c){return esc(c.name)+" "+esc(c.size)+" ₹"+(+c.price)}
+function cartPage(){var t=cart.reduce(function(a,c){return a+ +c.price},0);open_("<h2>Cart</h2>"+(cart.length?cart.map(function(c,i){return "<div class='box'>"+line(c)+" <button onclick='cart.splice("+i+",1);count();cartPage()'>Hatao</button></div>"}).join("")+"<h3>Total ₹"+t+"</h3><button class='big' onclick='buying=cart.slice();fromCart=true;checkout()'>Order Karo</button>":"<p>Cart khali hai</p>"))}
+function buy(){buying=[item()];fromCart=false;checkout()}
+function checkout(){open_("<h2>Order ₹"+total()+"</h2><input id='cn' placeholder='Naam'><input id='cp' type='tel' maxlength='10' placeholder='Mobile number'><textarea id='ca' placeholder='Poora pata'></textarea><input id='cz' type='tel' maxlength='6' placeholder='Pin code'><div id='pay'><button class='big' onclick='place()'>Payment karo</button></div>")}
+function place(){var n=$("cn").value.trim(),m=$("cp").value.trim(),a=$("ca").value.trim(),z=$("cz").value.trim();
+if(!n||!/^[6-9]\d{9}$/.test(m)||!a||!/^\d{6}$/.test(z))return alert("Naam, mobile, pata aur pin sahi likho");
+if(!qr)return alert("QR abhi load nahi hua. Paise mat bhejiye, thodi der baad koshish karo");
+var o={customer:n,phone:m,address:a+" "+z,items:buying.map(function(c){return c.name+" "+c.size}).join(", "),total:total(),time:Date.now()};
+order="Order: "+o.items+"\nDaam: ₹"+o.total+"\nNaam: "+n+"\nMobile: "+m+"\nPata: "+o.address;pending=o;
+$("pay").innerHTML="<img src='"+esc(qr)+"' style='width:240px;display:block;margin:auto'><h2 style='text-align:center'>₹"+o.total+"</h2><label class='big'>📸 Payment screenshot bhejo<input type='file' accept='image/*' hidden onchange='sendS(this)'></label><p id='sm'></p>"}
+function shrink(file,w,q,max){return new Promise(function(ok,no){var i=new Image(),u=URL.createObjectURL(file);i.onload=function(){var c=document.createElement("canvas"),k=Math.min(1,w/i.width,w*1.6/i.height),d;
+do{c.width=i.width*k;c.height=i.height*k;var g=c.getContext("2d");g.imageSmoothingQuality="high";g.drawImage(i,0,0,c.width,c.height);d=c.toDataURL("image/jpeg",q);k*=.9}while(max&&d.length>max);
+URL.revokeObjectURL(u);ok(d)};i.onerror=function(){no(new Error("photo padhi nahi gayi"))};i.src=u})}
+async function sendS(x){if(!x.files[0])return;$("sm").textContent="Ja raha hai...";
+try{var im=await shrink(x.files[0],700,.7,600000);await db.collection("screenshots").add({img:im,order:order,time:Date.now()});
+if(pending){db.collection("orders").add(pending).catch(function(){});var mine=get("myOrders",[]);mine.unshift(pending);put("myOrders",mine);pending=null}
+if(SCRIPT_URL)await fetch(SCRIPT_URL,{method:"POST",body:JSON.stringify({photo:im.split(",")[1],caption:order})}).catch(function(){});
+if(fromCart){cart=[];count()}$("sm").innerHTML="<b style='color:green;font-size:22px'>Order mil gaya ✅</b>"}
+catch(e){$("sm").textContent="Nahi gaya. Dobara paise mat bhejiye, screenshot dobara lagaiye"}}
+function orders(){open_("<h2>My Orders</h2>"+(get("myOrders",[]).map(function(o){return "<div class='box'>"+esc(o.items)+"\n₹"+(+o.total)+"</div>"}).join("")||"<p>Koi order nahi</p>"))}
+/* owner: RS par 5 baar dabao */
+var tm;function tap(){clearTimeout(tm);tm=setTimeout(function(){taps=0},1500);if(++taps<5||!auth)return;taps=0;
+if(auth.currentUser)auth.signOut();open_("<h2>Owner Login</h2><input id='pw' type='password' placeholder='Password'><button class='big' onclick='login()'>Login</button>")}
+function login(){auth.signInWithEmailAndPassword(OWNER_EMAIL,$("pw").value).then(panel,function(e){alert("Login nahi hua: "+e.code)})}
+function options(){return CATS.slice(1).map(function(c){return "<option>"+c+"</option>"}).join("")}
+function panel(){bf=[];reading=false;open_("<h2>Owner Panel</h2><div class='box' style='white-space:normal'><b>Ek saath upload</b><select id='bc'>"+options()+"</select><textarea id='bd' rows='2' placeholder='Jaankari (sab ke liye)'></textarea><input id='bi' type='file' accept='image/*' multiple onchange='pick(this)'><div id='bl'></div><button class='big' id='bb' onclick='bulk()'>Sab upload karo</button><p id='bm'></p></div><h3>Ek product</h3><input id='pn' placeholder='Naam'><input id='pp' type='number' placeholder='Bechne ka daam'><input id='pm' type='number' placeholder='Asli MRP (zaroori nahi)'><select id='pc'>"+options()+"</select><textarea id='pd' rows='4' placeholder='Jaankari (Kapda, rang, size)'></textarea><input id='pf' type='file' accept='image/*' multiple><button class='big' onclick='addP(this)'>Photo jodo</button><p id='msg'></p><label>QR photo</label><input type='file' accept='image/*' onchange='saveQ(this)'><button class='big' onclick='list(\"screenshots\")'>📸 Screenshot dekho</button><button class='big' onclick='list(\"products\")'>Product badlo / hatao</button><div id='sl'></div><button class='big' onclick='auth.signOut();home()'>Logout</button>")}
+async function photos(files){var lim=Math.min(400000,Math.floor(840000/files.length)),im=[],i;
+for(i=0;i<files.length;i++)im.push(await shrink(files[i],1080,.85,lim));
+return {imgs:im,thumb:await shrink(files[0],600,.8,110000)}}
+async function addP(b){var f=[].slice.call($("pf").files,0,6),n=$("pn").value.trim(),pr=+$("pp").value,m=$("msg");
+if(!n||!(pr>0)||!f.length)return alert("Naam, daam aur photo do");b.disabled=true;m.textContent="Upload ho rahi hai...";
+try{var r=await photos(f);await db.collection("products").add({name:n,price:pr,mrp:+$("pm").value||0,cat:$("pc").value,desc:$("pd").value,imgs:r.imgs,thumb:r.thumb,time:Date.now()});m.textContent="✅ Jud gayi. Agli jodo";$("pn").value=$("pf").value="";reload()}catch(e){m.textContent="Galti: "+(e.code||e.message)}b.disabled=false}
+async function pick(x){var f=[].slice.call(x.files),m=$("bm"),i,bad=0;bf=[];$("bl").innerHTML="";reading=true;x.disabled=true;
+for(i=0;i<f.length;i++){m.textContent="Photo padh rahe hain "+(i+1)+" / "+f.length;
+try{bf.push(await photos([f[i]]))}catch(e){bad++}}
+$("bl").innerHTML=bf.map(function(p,i){return "<div class='box' id='r"+i+"'><img src='"+p.thumb+"' style='height:120px'><input class='n' placeholder='Naam'><input class='p' type='number' placeholder='Bechne ka daam'><input class='m' type='number' placeholder='MRP'></div>"}).join("");
+m.textContent=bad?bad+" photo padhi nahi gayi, baaki ka naam aur daam bharo":"Ab naam aur daam bharo";reading=false;x.disabled=false}
+function val(i,c){return $("r"+i).querySelector("."+c).value.trim()}
+async function bulk(){var m=$("bm"),b=$("bb"),c=$("bc").value,de=$("bd").value,ok=0,err="",i;
+if(reading)return alert("Photo abhi padhi ja rahi hai");
+if(!$("bl").children.length)return alert("Pehle photo chuno");
+for(i=0;i<bf.length;i++)if($("r"+i)&&(!val(i,"n")||!(+val(i,"p")>0)))return alert("Photo "+(i+1)+" ka naam aur daam bharo");
+b.disabled=$("bi").disabled=true;
+for(i=0;i<bf.length;i++){if(!$("r"+i))continue;m.textContent="Ja rahi hai "+(i+1)+" / "+bf.length;
+try{await db.collection("products").add({name:val(i,"n"),price:+val(i,"p"),mrp:+val(i,"m")||0,cat:c,desc:de,imgs:bf[i].imgs,thumb:bf[i].thumb,time:Date.now()});$("r"+i).remove();ok++}catch(e){err=e.code||e.message}}
+m.textContent="✅ "+ok+" jud gayi"+(err?". Galti: "+err:"");b.disabled=$("bi").disabled=false;reload()}
+async function fix(x,id){var f=[].slice.call(x.files,0,6);if(!f.length)return;alert("Photo ja rahi hai, ✅ aane tak rukiye");
+try{await db.collection("products").doc(id).update(await photos(f));alert("Photo badal gayi ✅");reload()}catch(e){alert("Photo nahi badli: "+(e.code||e.message))}}
+function reload(){last=null;over=false;load()}
+function saveQ(x){if(!x.files[0]||!confirm("QR badlein?"))return;shrink(x.files[0],800,.85,600000).then(function(q){return db.collection("settings").doc("shop").set({qr:q},{merge:true}).then(function(){qr=q;alert("QR save ✅")})}).catch(function(){alert("QR save nahi hua")})}
+function list(c){$("sl").textContent="Load...";db.collection(c).orderBy("time","desc").limit(50).get().then(function(s){$("sl").innerHTML=s.docs.map(function(d){var x=d.data();return c=="products"?"<div class='box'>"+esc(x.name)+" ₹"+(+x.price)+" <button onclick='del(\""+d.id+"\")'>Hatao</button> <label class='chip'>Photo badlo<input type='file' accept='image/*' multiple hidden onchange='fix(this,\""+d.id+"\")'></label></div>":"<div class='box'>"+esc(x.order)+"\n<img src='"+esc(x.img)+"'></div>"}).join("")||"Koi nahi"}).catch(function(){$("sl").textContent="Nahi khula. Rules check karo"})}
+function del(id){if(confirm("Pakka hataye?"))db.collection("products").doc(id).delete().then(function(){list("products");reload()}).catch(function(){alert("Nahi hata")})}
+chips();count();show();
+try{firebase.initializeApp({apiKey:"AIzaSyCHgF26poa1q_GFdc64QYD8-Qe2fjSCCBU",authDomain:"rang-saheli.firebaseapp.com",projectId:"rang-saheli",appId:"1:221542590718:web:34b03a55c2b84310c7ddaf"});
+db=firebase.firestore();auth=firebase.auth();load();
+db.collection("settings").doc("shop").get().then(function(d){if(d.exists)qr=d.data().qr||""}).catch(function(){})}
+catch(e){$("grid").innerHTML="<p>Internet check karke page dobara kholo</p>"}
+onscroll=function(){if(cat=="All"&&!$("q").value&&last&&!busy&&$("page").style.display!="block"&&innerHeight+scrollY>document.body.offsetHeight-600)load()};document.head.insertAdjacentHTML("beforeend","<style>[hidden]{display:none!important}.hero{padding:22px}.hero h1{font-size:28px}.card div{padding:4px 8px}.card del,.card .off{margin-left:4px;font-size:13px}</style>");
+var shown="";
+function card(p){return "<div class='card' onclick='openP(\""+p.id+"\")'><img loading='lazy' decoding='async' src='"+esc(p.img)+"'><div>"+esc(p.name)+"</div><div style='font-size:17px'>"+price(p)+"</div></div>"}
+show=function(){var q=$("q").value.toLowerCase().trim(),g=$("grid");
+var h=all.filter(function(p){return (cat=="All"||p.cat==cat)&&(p.name+" "+p.cat).toLowerCase().indexOf(q)>-1}).map(card).join("");
+if(shown&&h.indexOf(shown)==0&&g.querySelector(".card"))g.insertAdjacentHTML("beforeend",h.slice(shown.length));
+else g.innerHTML=h||(busy||!db?Array(7).join("<div class='sk'></div>"):"<p>Kuch nahi mila</p>");
+shown=h;$("more").hidden=true};
+onscroll=function(){if(cat=="All"&&!$("q").value&&last&&!busy&&$("page").style.display!="block"&&innerHeight+scrollY>document.body.offsetHeight-1800)load()};
+fix=async function(x,id){var f=[].slice.call(x.files,0,6);if(!f.length)return;alert("Photo ja rahi hai, rukiye");
+try{var d=await photos(f);d.time=Date.now();await db.collection("products").doc(id).update(d);alert("Photo badal gayi ✅");reload()}catch(e){alert("Photo nahi badli: "+(e.code||e.message))}};var armed=null;
+del=function(id){var b=event.target;
+if(armed!=id){armed=id;b.textContent="Pakka? Dobara dabao";return}
+armed=null;b.textContent="Hat rahi hai...";
+db.collection("products").doc(id).delete().then(function(){b.closest(".box").remove();reload()}).catch(function(e){b.textContent="Hatao";alert("Nahi hata: "+e.code)})};
+saveQ=function(x){if(!x.files[0])return;shrink(x.files[0],800,.85,600000).then(function(q){return db.collection("settings").doc("shop").set({qr:q},{merge:true}).then(function(){qr=q;alert("QR save ✅")})}).catch(function(){alert("QR save nahi hua")})};
+document.head.insertAdjacentHTML("beforeend","<style>#sl .box{line-height:2.8}</style>");
+show();
+</script><!-- NAYA FEATURES: is poore code ko </body> se theek UPAR paste karo -->
+<style>
+header .top span{margin-left:auto}header .top span button{position:relative;font-size:22px}
+#cc{position:absolute;top:-2px;right:-2px;font-size:12px;background:#d6246e;border-radius:9px;padding:0 5px}#cc:empty{display:none}
+.tools{display:grid;grid-template-columns:repeat(4,1fr);margin-bottom:8px;background:#fff}.tools select{margin:0;border-radius:0;font-size:13px;padding:10px 2px}
+.card{position:relative}.heart{position:absolute;top:6px;right:6px;width:36px;height:36px;border-radius:50%;border:0;background:#fff;color:#d6246e;font-size:22px}
+.tag{position:absolute;top:8px;left:0;background:#0b7a63;color:#fff;font-size:11px;padding:3px 7px}
+.star{display:inline-block;background:#0b7a63;color:#fff;border-radius:12px;padding:2px 8px;font-size:13px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;white-space:normal}.two small{color:#777;display:block}
+.rb{display:flex;gap:8px;align-items:center;font-size:13px}.rb span{width:65px}.rb progress{flex:1}
+nav button{font-size:13px}
+</style>
+<script>
+var REV={},sortBy="new",gen="",maxP=0;
+function wl(){return get("wish",[])}
+function lines(d){var o={};String(d||"").split("\n").forEach(function(l){var m=l.match(/^([^:]{2,20}):\s*(.+)$/);if(m)o[m[1].trim().toLowerCase()]=[m[1].trim(),m[2].trim()]});return o}
+function val2(p,k){var v=lines(p.desc)[k];return v?v[1]:""}
+function avg(id){var r=REV[id]||[];return r.length?r.reduce(function(a,x){return a+x.stars},0)/r.length:0}
+function stars(id){var n=(REV[id]||[]).length;return n?"<span class='star'>"+avg(id).toFixed(1)+" ★</span> ("+n+")":""}
+card=function(p){var b=val2(p,"badge");return "<div class='card' onclick='openP(\""+p.id+"\")'><img loading='lazy' src='"+esc(p.img)+"'>"+(b?"<span class='tag'>"+esc(b)+"</span>":"")+"<button class='heart' aria-label='Wishlist' onclick='wish(event,\""+p.id+"\")'>"+(wl().indexOf(p.id)>-1?"♥":"♡")+"</button><div>"+esc(p.name)+"</div><div style='font-size:17px'>"+price(p)+"</div><div>"+stars(p.id)+"</div></div>"};
+function wish(e,id){e.stopPropagation();var w=wl(),i=w.indexOf(id);i<0?w.push(id):w.splice(i,1);put("wish",w);e.target.textContent=i<0?"♥":"♡"}
+show=function(){var q=$("q").value.toLowerCase().trim();
+var a=all.filter(function(p){return (cat=="All"||p.cat==cat)&&(!gen||val2(p,"gender").toLowerCase()==gen)&&(!maxP||+p.price<=maxP)&&(p.name+" "+p.cat).toLowerCase().indexOf(q)>-1});
+if(sortBy=="low")a.sort(function(x,y){return x.price-y.price});
+if(sortBy=="high")a.sort(function(x,y){return y.price-x.price});
+if(sortBy=="rate")a.sort(function(x,y){return avg(y.id)-avg(x.id)});
+$("grid").innerHTML=a.map(card).join("")||(busy||!db?Array(7).join("<div class='sk'></div>"):"<p>Kuch nahi mila</p>");$("more").hidden=true};
+load=function(everything){if(!db||over)return Promise.resolve();if(busy)return busy.then(function(){if(everything)return load(true)});
+var q=db.collection("products").orderBy("time","desc");if(last)q=q.startAfter(last);if(!everything)q=q.limit(8);
+busy=q.get().then(function(s){var first=!last;if(first)all=[];s.forEach(function(d){var p=d.data();all.push({id:d.id,name:p.name,price:p.price,mrp:p.mrp,cat:p.cat,desc:p.desc,img:p.thumb||p.img})});
+if(s.size)last=s.docs[s.size-1];over=everything||s.size<8;if(first)put("cache",all.slice(0,8));busy=null;show()}).catch(function(){busy=null});show();return busy};
+
+/* product page */
+draw=function(){var y=$("page").querySelector(".gal")?$("page").scrollTop:0,id=cur.id,L=lines(cur.desc),r=REV[id]||[];
+var hi=Object.keys(L).filter(function(k){return k!="badge"}).map(function(k){return "<div><small>"+esc(L[k][0])+"</small>"+esc(L[k][1])+"</div>"}).join("");
+var bars=["Bahut bura","Bura","Theek","Achha","Bahut achha"].map(function(t,i){var n=r.filter(function(x){return x.stars==i+1}).length;return "<div class='rb'><span>"+t+"</span><progress max='"+(r.length||1)+"' value='"+n+"'></progress>"+n+"</div>"}).reverse().join("");
+var more=all.filter(function(p){return p.cat==cur.cat&&p.id!=id}).slice(0,4).map(card).join("");
+open_("<div class='gal' onscroll='dot(this)'>"+cur.imgs.map(function(x){return "<img src='"+esc(x)+"' onclick='zoom(this.src)'>"}).join("")+"</div><div class='num' id='num'>1 / "+cur.imgs.length+"</div><h3>"+esc(cur.name)+"</h3><p style='font-size:26px'>"+price(cur)+"</p>"+stars(id)
++" <button class='chip' onclick='share()'>Share</button> <button class='chip' onclick='wish(event,cur.id)'>"+(wl().indexOf(id)>-1?"♥":"♡")+"</button>"
++(cur.cat=="Dress"?"<div class='sec'><h3>Size chuno</h3>"+["Free Size","S","M","L","XL","XXL"].map(function(s){return "<button class='chip"+(s==sz?" sel":"")+"' onclick='sz=\""+s+"\";draw()'>"+s+"</button> "}).join("")+"</div>":"")
++"<div class='sec'><h3>Sold by</h3>Rang Saheli <button class='chip' onclick='home()'>View Shop</button></div>"
++(hi?"<div class='sec' style='white-space:normal'><h3>Product Highlights <button class='chip' onclick='copyH()'>COPY</button></h3><div class='two'>"+hi+"</div></div>":"")
++(cur.desc?"<div class='sec'><details><summary><b>Additional Details</b></summary>"+esc(cur.desc)+"</details></div>":"")
++"<div class='sec' style='white-space:normal'><h3>Ratings & Reviews</h3>"+(r.length?stars(id)+bars+r.slice(0,20).map(function(x){return "<div class='box'>"+x.stars+" ★ <b>"+esc(x.name)+"</b>\n"+esc(x.text)+"</div>"}).join(""):"<p>Abhi koi review nahi. Pehla review aap likhiye.</p>")
++"<select id='rs'><option value='5'>5 ★</option><option value='4'>4 ★</option><option value='3'>3 ★</option><option value='2'>2 ★</option><option value='1'>1 ★</option></select><input id='rn' maxlength='40' placeholder='Aapka naam'><textarea id='rt' maxlength='500' placeholder='Review'></textarea><button class='big line' onclick='review(this)'>Review bhejo</button></div>"
++(more?"<div class='sec'><h3>More Like This</h3></div><div class='grid'>"+more+"</div>":"")
++"<div class='bar'><button class='big line' onclick='addCart()'>🛒 Add to Cart</button><button class='big' onclick='buy()'>Buy Now</button></div>");$("page").scrollTop=y};
+function review(b){var id=cur.id,o={pid:id,stars:+$("rs").value,name:$("rn").value.trim(),text:$("rt").value.trim(),time:Date.now()};
+if(!o.name)return alert("Naam likho");b.disabled=true;db.collection("reviews").add(o).then(function(){(REV[id]=REV[id]||[]).unshift(o);draw();show()}).catch(function(){b.disabled=false;alert("Review nahi gaya")})}
+function copyH(){var L=lines(cur.desc);navigator.clipboard.writeText(Object.keys(L).filter(function(k){return k!="badge"}).map(function(k){return L[k].join(": ")}).join("\n")).then(function(){alert("Copy ho gaya")})}
+function share(){var u=location.origin+location.pathname+"?p="+cur.id;if(navigator.share)navigator.share({title:cur.name,url:u}).catch(function(){});else navigator.clipboard.writeText(u).then(function(){alert("Link copy ho gaya")})}
+
+/* header, filters, bottom menu */
+document.querySelector(".top").insertAdjacentHTML("beforeend","<span><button onclick='wishPage()' aria-label='Wishlist'>♡</button><button onclick='cartPage()' aria-label='Cart'>🛒<b id='cc2'></b></button></span>");
+document.querySelector("nav").innerHTML="<button onclick='home()'>⌂<br>Home</button><button onclick='menu()'>▦<br>Categories</button><button onclick='orders()'>▣<br>My Orders</button><button onclick='account()'>☺<br>Account</button>";
+$("cc2").id="cc";count();
+function sel(f,list){return "<select onchange='"+f+"'>"+list.map(function(x){return "<option value='"+x[0]+"'>"+x[1]+"</option>"}).join("")+"</select>"}
+$("grid").insertAdjacentHTML("beforebegin","<div class='tools'>"+sel("sortBy=this.value;refresh()",[["new","Sort"],["low","Daam: kam"],["high","Daam: zyada"],["rate","Rating"]])+sel("setCat(this.value)",CATS.map(function(c){return [c,c=="All"?"Category":c]}))+sel("gen=this.value;refresh()",[["","Gender"],["women","Women"],["men","Men"],["kids","Kids"]])+sel("maxP=+this.value;refresh()",[["0","Filters"],["199","₹199 tak"],["499","₹499 tak"],["999","₹999 tak"]])+"</div>");
+function refresh(){show();load(true)}
+function wishPage(){load(true).then(function(){var w=wl(),a=all.filter(function(p){return w.indexOf(p.id)>-1});open_("<h2>Wishlist</h2><div class='grid'>"+(a.map(card).join("")||"<p>Wishlist khali hai</p>")+"</div>")})}
+function account(){var u=get("me",{});open_("<h2>Account</h2>"+(u.cn?"<div class='box'>"+esc(u.cn)+"\n"+esc(u.cp)+"\n"+esc(u.ca)+" "+esc(u.cz)+"</div>":"<p>Pehle order ke baad pata yahan save hoga.</p>")+"<button class='big' onclick='wishPage()'>Wishlist</button><button class='big' onclick='cartPage()'>Cart</button>")}
+var oldCheck=checkout,oldPlace=place;
+checkout=function(){oldCheck();var u=get("me",{});["cn","cp","ca","cz"].forEach(function(k){$(k).value=u[k]||""})};
+place=function(){var u={};["cn","cp","ca","cz"].forEach(function(k){u[k]=$(k).value.trim()});put("me",u);oldPlace()};
+if(db){db.collection("reviews").orderBy("time","desc").limit(300).get().then(function(s){s.forEach(function(d){var x=d.data();(REV[x.pid]=REV[x.pid]||[]).push(x)});show()}).catch(function(){});
+(busy||Promise.resolve()).then(function(){last=null;over=false;load().then(function(){var id=new URLSearchParams(location.search).get("p");if(!id)return;
+db.collection("products").doc(id).get().then(function(d){if(!d.exists)return;var p=d.data();if(!all.some(function(x){return x.id==id}))all.push({id:id,name:p.name,price:p.price,mrp:p.mrp,cat:p.cat,desc:p.desc,img:p.thumb||p.img});openP(id)})})})}
+</script>
+<!-- ADDON 2: </body> se theek UPAR paste karo (pehle wale code ke NEECHE) -->
+<style>
+#sh{display:none;position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.5);align-items:flex-end}
+#sh>div{background:#fff;width:100%;padding:14px;border-radius:16px 16px 0 0}#sh a{text-decoration:none}
+.wa{background:#0b7a63!important;border-color:#0b7a63!important;color:#fff!important}
+</style>
+<script>
+/* Website online ho to uska poora link yahan likho, jaise "https://rang-saheli.web.app/" */
+var SITE_URL="";
+var WA="";
+function waLink(t){return "https://wa.me/"+WA+"?text="+encodeURIComponent(t)}
+function waBtn(t,label){return WA?"<a class='big wa' style='text-decoration:none' target='_blank' href='"+esc(waLink(t))+"'>"+label+"</a>":""}
+if(db)db.collection("settings").doc("shop").get().then(function(d){if(d.exists)WA=d.data().wa||""}).catch(function(){});
+
+/* Share menu */
+document.body.insertAdjacentHTML("beforeend","<div id='sh' onclick='if(event.target==this)this.style.display=\"none\"'><div></div></div>");
+function shareUrl(){return (SITE_URL||location.origin+location.pathname)+"?p="+cur.id}
+share=function(){var u=shareUrl(),t=cur.name+" ₹"+cur.price;
+if(navigator.share){navigator.share({title:cur.name,text:t,url:u}).catch(function(){});return}
+$("sh").firstChild.innerHTML="<h3>Share karo</h3><a class='big wa' target='_blank' href='https://wa.me/?text="+encodeURIComponent(t+"\n"+u)+"'>WhatsApp</a><a class='big' target='_blank' href='https://t.me/share/url?url="+encodeURIComponent(u)+"&text="+encodeURIComponent(t)+"'>Telegram</a><button class='big line' onclick='copyLink(this)'>Link copy karo</button><button class='big line' onclick='$(\"sh\").style.display=\"none\"'>Band karo</button>";
+$("sh").style.display="flex"};
+function copyLink(b){var i=document.createElement("textarea");i.value=shareUrl();document.body.appendChild(i);i.select();var ok=document.execCommand("copy");i.remove();b.textContent=ok?"Copy ho gaya ✅":"Copy nahi hua"}
+
+/* Naya product hamesha upar se khule */
+var oldOpen=openP;
+openP=function(id){$("page").innerHTML="";oldOpen(id)};
+
+/* Product page aur Account par WhatsApp button */
+var oldDraw=draw;
+draw=function(){oldDraw();var s=$("page").querySelector(".sec");if(s&&WA)s.insertAdjacentHTML("beforebegin",waBtn("Mujhe ye chahiye: "+cur.name+" ₹"+cur.price,"WhatsApp par poochho"))};
+var oldAccount=account;
+account=function(){oldAccount();$("page").insertAdjacentHTML("beforeend",waBtn("Namaste Rang Saheli","WhatsApp par baat karo"))};
+
+/* Owner panel: WhatsApp number */
+var oldPanel=panel;
+panel=function(){oldPanel();$("page").querySelector("h2").insertAdjacentHTML("afterend","<div class='box' style='white-space:normal'><b>WhatsApp number</b><input id='wn' type='tel' maxlength='15' placeholder='10 ank ka number'><button class='big' onclick='saveWa(this)'>Save</button></div>");
+db.collection("settings").doc("shop").get().then(function(d){if(d.exists&&$("wn"))$("wn").value=d.data().wa||""})};
+function saveWa(b){var n=$("wn").value.replace(/\D/g,"");if(n.length==10)n="91"+n;
+if(n&&n.length<11)return alert("Number poora likho");
+b.disabled=true;b.textContent="Save ho raha hai...";
+db.collection("settings").doc("shop").set({wa:n},{merge:true}).then(function(){WA=n;b.textContent="Save ho gaya ✅";b.disabled=false}).catch(function(e){b.textContent="Save";b.disabled=false;alert("Save nahi hua: "+e.code)})}
+
+/* Screenshot delete */
+var oldList=list,armedS=null;
+list=function(c){if(c!="screenshots")return oldList(c);var box=$("sl");box.textContent="Load...";
+db.collection(c).orderBy("time","desc").limit(50).get().then(function(s){box.innerHTML=s.docs.map(function(d){var x=d.data();return "<div class='box'>"+esc(x.order)+"\n<img src='"+esc(x.img)+"'><button class='big line' onclick='delS(this,\""+d.id+"\")'>🗑 Delete karo</button></div>"}).join("")||"Koi nahi"}).catch(function(){box.textContent="Nahi khula. Rules check karo"})};
+function delS(b,id){if(armedS!=id){armedS=id;b.textContent="Pakka? Dobara dabao";return}
+armedS=null;b.disabled=true;b.textContent="Hat raha hai...";
+db.collection("screenshots").doc(id).delete().then(function(){b.closest(".box").remove()}).catch(function(e){b.disabled=false;b.textContent="🗑 Delete karo";alert("Delete nahi hua: "+e.code)})}
+</script>
+</body></html>
